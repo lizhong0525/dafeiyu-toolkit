@@ -1,0 +1,24 @@
+# 生成物与本地数据，不进仓库
+__pycache__/
+*.py[cod]
+.venv/
+distill-out/
+data/
+out/
+*.gguf
+*.safetensors
+*.bin
+Modelfile.*
+!model/persona-system.txt
+skills-audit.json
+skills-audit.md
+skills-checker.html
+eval.md
+eval-raw.json
+chat-samples.json
+skills-install-report.json
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+fewshots-used.json

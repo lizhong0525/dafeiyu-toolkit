@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>大肥鱼技能体检台 · DeepSeek Harness</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#151b23; --panel-2:#1b232d; --line:#2a3441;
+    --text:#e6edf3; --dim:#8b98a5; --accent:#4a9eff; --ok:#3fb950; --warn:#d29922; --bad:#f85149; --info:#7d8590;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 "Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  header{padding:20px 24px 10px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#121821,#0d1117)}
+  h1{margin:0 0 4px;font-size:19px;font-weight:650;letter-spacing:.3px}
+  .sub{color:var(--dim);font-size:12.5px}
+  .wrap{padding:18px 24px 60px;max-width:1500px;margin:0 auto}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .kpi .n{font-size:24px;font-weight:700;line-height:1.2}
+  .kpi .l{color:var(--dim);font-size:12px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:16px}
+  .panel h2{margin:0;padding:12px 16px;border-bottom:1px solid var(--line);font-size:14px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .panel .body{padding:14px 16px}
+  .gate{display:grid;gap:8px}
+  .gate .row{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;background:var(--panel-2);border-radius:8px;border:1px solid var(--line)}
+  .gate .mark{width:18px;text-align:center;font-weight:700}
+  .verdict{margin-top:12px;padding:12px 14px;border-radius:8px;font-weight:600}
+  .verdict.ok{background:rgba(63,185,80,.12);border:1px solid rgba(63,185,80,.4);color:var(--ok)}
+  .verdict.no{background:rgba(248,81,73,.1);border:1px solid rgba(248,81,73,.4);color:var(--bad)}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+  input,select,button,textarea{background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:7px 10px;font:inherit}
+  input{flex:1 1 260px;min-width:180px}
+  button{cursor:pointer}
+  button:hover{border-color:var(--accent)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{color:var(--dim);font-weight:600;font-size:12px;position:sticky;top:0;background:var(--panel);cursor:pointer;user-select:none}
+  tbody tr:hover{background:#1a222c}
+  tbody tr{cursor:pointer}
+  .chip{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11.5px;border:1px solid}
+  .s-pass{color:var(--ok);border-color:rgba(63,185,80,.45);background:rgba(63,185,80,.1)}
+  .s-warn{color:var(--warn);border-color:rgba(210,153,34,.45);background:rgba(210,153,34,.1)}
+  .s-fail{color:var(--bad);border-color:rgba(248,81,73,.45);background:rgba(248,81,73,.1)}
+  .s-info{color:var(--info);border-color:#39424e;background:rgba(125,133,144,.12)}
+  .mono{font-family:Consolas,"Cascadia Mono",ui-monospace,monospace;font-size:12px}
+  .dim{color:var(--dim)}
+  .flags span{margin-right:4px}
+  .drawer{position:fixed;top:0;right:0;width:min(780px,94vw);height:100vh;background:#10161e;border-left:1px solid var(--line);transform:translateX(102%);transition:transform .18s ease;display:flex;flex-direction:column;z-index:20;box-shadow:-18px 0 40px rgba(0,0,0,.45)}
+  .drawer.open{transform:none}
+  .drawer .head{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+  .drawer .content{overflow:auto;padding:14px 18px 40px}
+  .drawer h3{margin:0 0 2px;font-size:16px}
+  .close{background:none;border:none;color:var(--dim);font-size:22px;line-height:1;cursor:pointer}
+  pre{background:#0b1017;border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;max-height:58vh;white-space:pre-wrap;word-break:break-word;font-family:Consolas,"Cascadia Mono",monospace;font-size:12.3px;line-height:1.55}
+  .issue{padding:8px 10px;border-radius:8px;margin-bottom:6px;border:1px solid var(--line);background:var(--panel-2)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .list{max-height:190px;overflow:auto;background:#0b1017;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .tabs{display:flex;gap:6px;margin-bottom:14px}
+  .tabs button{background:transparent;border:1px solid transparent;color:var(--dim);padding:7px 12px;border-radius:8px}
+  .tabs button.active{color:var(--text);background:var(--panel);border-color:var(--line)}
+  .hidden{display:none}
+  .chat{display:flex;flex-direction:column;gap:10px}
+  .chat .log{background:#0b1017;border:1px solid var(--line);border-radius:8px;padding:12px;min-height:180px;max-height:420px;overflow:auto;white-space:pre-wrap}
+  .chat .log .u{color:var(--accent);margin-top:10px}
+  .chat .log .a{color:var(--text)}
+  .chat .row{display:flex;gap:8px;align-items:flex-start}
+  .chat textarea{flex:1;min-height:62px;resize:vertical}
+  .hint{font-size:12.5px;color:var(--warn);margin:8px 0 0}
+  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#1f2937;border:1px solid var(--line);color:var(--text);padding:10px 16px;border-radius:10px;opacity:0;transition:.2s;pointer-events:none;z-index:40;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  footer{padding:0 24px 30px;color:var(--dim);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>大肥鱼技能体检台</h1>
+  <div class="sub">扫描 <span class="mono" id="rootPath"></span> · 快照 <span id="genAt"></span> · 判定：能发现 + frontmatter 合法 + 无密钥 + 无重复名 + 提示词预算</div>
+</header>
+
+<div class="wrap">
+  <div class="tabs">
+    <button class="active" data-tab="skills">技能体检</button>
+    <button data-tab="model">本地模型自检</button>
+  </div>
+
+  <section id="tab-skills">
+    <div class="kpis" id="kpis"></div>
+
+    <div class="panel">
+      <h2>微调门禁 <span class="dim" style="font-weight:400">先过体检，再动模型</span></h2>
+      <div class="body">
+        <div class="gate" id="gate"></div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>技能清单 <span class="dim" id="rowCount" style="font-weight:400"></span></h2>
+      <div class="body">
+        <div class="toolbar">
+          <input id="q" placeholder="搜索技能名 / 描述 / 目录…" />
+          <select id="fStatus">
+            <option value="">全部状态</option>
+            <option value="fail">不可用</option>
+            <option value="warn">需注意</option>
+            <option value="pass">通过</option>
+          </select>
+          <select id="fFlag"><option value="">全部问题标签</option></select>
+          <select id="fCategory"><option value="">全部分类</option></select>
+          <select id="fOrigin">
+            <option value="">全部来源</option>
+            <option value="new">本次安装</option>
+            <option value="old">原有</option>
+          </select>
+          <button id="reset">重置</button>
+          <button id="refresh" title="重新扫描技能目录">重新体检</button>
+          <button id="export" title="下载当前体检 JSON">导出 JSON</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th data-sort="status">状态</th>
+              <th data-sort="name">技能</th>
+              <th data-sort="category">分类</th>
+              <th data-sort="promptChars">提示词</th>
+              <th data-sort="bodyChars">正文</th>
+              <th>资源</th>
+              <th data-sort="issueCount">问题</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-model" class="hidden">
+    <div class="panel">
+      <h2>本地 Qwen 连通性</h2>
+      <div class="body">
+        <div id="ollamaState" class="dim">检测中…</div>
+        <div style="margin-top:10px"><button id="recheck">重新检测 Ollama</button></div>
+        <p class="hint" id="corsHint"></p>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>和大肥鱼聊两句（验证人格包）</h2>
+      <div class="body chat">
+        <div class="row">
+          <select id="chatModel">
+            <option value="qwen3-dafeiyu">qwen3-dafeiyu（聊天人格）</option>
+            <option value="qwen3:4b-instruct-2507-q4_K_M">原始 Qwen3-4B（对照）</option>
+          </select>
+          <button id="clearChat">清空</button>
+        </div>
+        <div class="log" id="chatLog">说点啥，比如「介绍下你自己」。</div>
+        <div class="row">
+          <textarea id="chatInput" placeholder="Ctrl+Enter 发送"></textarea>
+          <button id="send">发送</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="drawer" id="drawer">
+  <div class="head">
+    <div>
+      <h3 id="dName"></h3>
+      <div class="sub mono" id="dPath"></div>
+    </div>
+    <button class="close" id="closeDrawer">×</button>
+  </div>
+  <div class="content" id="dBody"></div>
+</div>
+
+<div id="toast"></div>
+
+<footer>
+  快照文件：<span class="mono">skills-audit.json</span> · 命令行重新体检：<span class="mono">python audit_skills.py</span>
+</footer>
+
+<script id="audit-data" type="application/json">__DATA__</script>
+<script>
+let DATA = JSON.parse(document.getElementById('audit-data').textContent);
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num = (n) => (n ?? 0).toLocaleString('zh-CN');
+const PROMPT_BUDGET = 20000;
+const statusRank = { fail: 0, warn: 1, pass: 2 };
+const statusLabel = { pass: '通过', warn: '需注意', fail: '不可用' };
+
+let sortKey = 'status', sortDir = 1;
+
+function toast(message) {
+  const el = $('toast');
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function derived() {
+  const installed = DATA.skills.filter(s => s.installedByThisTask);
+  const installedFail = installed.filter(s => s.status === 'fail');
+  const badName = DATA.skills.filter(s => s.issues.some(i => ['invalid-name','missing-name','missing-frontmatter','bad-frontmatter'].includes(i.id)));
+  const secretSkills = DATA.skills.filter(s => s.issues.some(i => i.id === 'secret'));
+  const nameCount = new Map();
+  DATA.skills.forEach(s => { const k = s.name || s.dirName; nameCount.set(k, (nameCount.get(k) || 0) + 1); });
+  const duplicates = [...nameCount.entries()].filter(([, n]) => n > 1).map(([k]) => k);
+  const checks = [
+    { ok: installed.length === 81, text: `81 个新装技能全部落地（当前 ${installed.length} 个）`, hint: '安装清单与实际目录一致' },
+    { ok: installedFail.length === 0, text: `新装技能没有「不可用」项（当前 ${installedFail.length} 个）`, hint: installedFail.map(s => s.name || s.dirName).join('、') || '缺 SKILL.md / frontmatter 不合法都会落到这里' },
+    { ok: badName.length === 0, text: `frontmatter 名字全部合法（异常 ${badName.length} 个）`, hint: 'DSH 的 name 规则：小写字母数字，用 - 连接' },
+    { ok: secretSkills.length === 0, text: `没有疑似真实密钥（命中 ${secretSkills.length} 个）`, hint: secretSkills.map(s => s.name).join('、') },
+    { ok: duplicates.length === 0, text: `技能名无重复（重复 ${duplicates.length} 组）`, hint: duplicates.join('、') },
+    { ok: DATA.promptChars <= PROMPT_BUDGET, text: `技能目录提示词 ${num(DATA.promptChars)} 字符 ≤ ${num(PROMPT_BUDGET)}`, hint: '超过就该压缩 description 或减少技能' },
+  ];
+  return { checks, gatePass: checks.every(c => c.ok) };
+}
+
+function renderOverview() {
+  $('rootPath').textContent = DATA.skillRoot;
+  $('genAt').textContent = DATA.generatedAt;
+  $('kpis').innerHTML = [
+    ['通过', DATA.counts.pass, 'var(--ok)'],
+    ['需注意', DATA.counts.warn, 'var(--warn)'],
+    ['不可用', DATA.counts.fail, 'var(--bad)'],
+    ['本次安装', DATA.installedByThisTask, 'var(--accent)'],
+    ['技能目录提示词', num(DATA.promptChars) + ' 字符', 'var(--text)'],
+    ['磁盘占用', DATA.totalDiskMB + ' MB', 'var(--text)'],
+  ].map(([l, n, c]) => `<div class="kpi"><div class="n" style="color:${c}">${esc(n)}</div><div class="l">${esc(l)}</div></div>`).join('');
+
+  const { checks, gatePass } = derived();
+  $('gate').innerHTML = checks.map(c => `
+    <div class="row">
+      <div class="mark" style="color:${c.ok ? 'var(--ok)' : 'var(--bad)'}">${c.ok ? '✓' : '✕'}</div>
+      <div><div>${esc(c.text)}</div><div class="dim" style="font-size:12px">${esc(c.hint || '')}</div></div>
+    </div>`).join('');
+  $('verdict').className = 'verdict ' + (gatePass ? 'ok' : 'no');
+  $('verdict').textContent = gatePass
+    ? '判定：技能层合格，可以进入模型微调阶段。'
+    : '判定：先修掉上面打 ✕ 的项，再谈微调。';
+
+  const flags = new Map();
+  DATA.skills.forEach(s => s.issues.forEach(i => flags.set(i.id, (flags.get(i.id) || 0) + 1)));
+  const keepFlag = $('fFlag').value;
+  $('fFlag').innerHTML = '<option value="">全部问题标签</option>' + [...flags.entries()].sort((a, b) => b[1] - a[1])
+    .map(([k, n]) => `<option value="${esc(k)}">${esc(k)}（${n}）</option>`).join('');
+  $('fFlag').value = keepFlag;
+
+  const keepCat = $('fCategory').value;
+  const cats = [...new Set(DATA.skills.map(s => s.category))].sort();
+  $('fCategory').innerHTML = '<option value="">全部分类</option>' + cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  $('fCategory').value = keepCat;
+}
+
+function filtered() {
+  const q = $('q').value.trim().toLowerCase();
+  const st = $('fStatus').value, fl = $('fFlag').value, cat = $('fCategory').value, org = $('fOrigin').value;
+  return DATA.skills.filter(s => {
+    if (st && s.status !== st) return false;
+    if (fl && !s.issues.some(i => i.id === fl)) return false;
+    if (cat && s.category !== cat) return false;
+    if (org === 'new' && !s.installedByThisTask) return false;
+    if (org === 'old' && s.installedByThisTask) return false;
+    if (q) {
+      const hay = [s.name, s.dirName, s.description, s.category, s.sourceRepo].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a, b) => {
+    let va, vb;
+    if (sortKey === 'status') { va = statusRank[a.status]; vb = statusRank[b.status]; }
+    else if (sortKey === 'issueCount') { va = a.issues.length; vb = b.issues.length; }
+    else { va = a[sortKey] ?? ''; vb = b[sortKey] ?? ''; }
+    if (va < vb) return -sortDir;
+    if (va > vb) return sortDir;
+    return (a.name || a.dirName).localeCompare(b.name || b.dirName);
+  });
+}
+
+function renderTable() {
+  const rows = filtered();
+  $('rowCount').textContent = `（${rows.length} / ${DATA.skills.length}）`;
+  $('rows').innerHTML = rows.map((s) => {
+    const res = Object.entries(s.groups)
+      .filter(([k, v]) => typeof v === 'number' && v > 0 && k !== 'total_bytes' && k !== 'file_count')
+      .map(([k, v]) => `${k}:${v}`).join(' ');
+    return `<tr data-i="${DATA.skills.indexOf(s)}">
+      <td><span class="chip s-${s.status}">${statusLabel[s.status]}</span></td>
+      <td><div>${esc(s.name || s.dirName)}</div><div class="dim mono" style="font-size:11.5px">${esc(s.dirName)}${s.installedByThisTask ? '' : ' · 原有'}</div></td>
+      <td class="dim">${esc(s.category)}</td>
+      <td class="mono">${num(s.promptChars)}</td>
+      <td class="mono">${num(s.bodyChars)}</td>
+      <td class="mono dim">${esc(res)}</td>
+      <td class="flags">${s.issues.length ? s.issues.map(i => `<span class="chip s-${i.severity === 'info' ? 'info' : i.severity}">${esc(i.id)}</span>`).join('') : '<span class="dim">—</span>'}</td>
+    </tr>`;
+  }).join('');
+  [...$('rows').children].forEach(tr => tr.addEventListener('click', () => openDetail(+tr.dataset.i)));
+}
+
+function applyData(next) {
+  DATA = next;
+  renderOverview();
+  renderTable();
+}
+
+function openDetail(i) {
+  const s = DATA.skills[i];
+  $('dName').textContent = s.name || s.dirName;
+  $('dPath').textContent = s.path;
+  const groups = Object.entries(s.groups).filter(([k]) => !['total_bytes', 'file_count'].includes(k))
+    .map(([k, v]) => `${k}: ${v}`).join(' · ') || '无';
+  const issues = s.issues.length
+    ? s.issues.map(x => `<div class="issue"><span class="chip s-${x.severity === 'info' ? 'info' : x.severity}">${esc(x.severity)}</span> <span class="mono">${esc(x.id)}</span><div>${esc(x.detail)}</div></div>`).join('')
+    : '<div class="issue"><span class="chip s-pass">pass</span> 没有发现问题</div>';
+  const files = s.files.length
+    ? `<div class="list mono">${s.files.map(f => `${esc(f.path)} <span class="dim">${num(f.bytes)} B</span>`).join('<br>')}</div>`
+    : '<div class="dim">（只有 SKILL.md）</div>';
+  $('dBody').innerHTML = `
+    <div class="grid2">
+      <div><div class="dim">状态</div><div><span class="chip s-${s.status}">${statusLabel[s.status]}</span></div></div>
+      <div><div class="dim">分类 / 来源</div><div>${esc(s.category)} · ${s.installedByThisTask ? '本次安装' : '原有'}</div></div>
+      <div><div class="dim">描述</div><div>${esc(s.description || '—')}</div></div>
+      <div><div class="dim">提示词占用</div><div class="mono">${num(s.promptChars)} 字符</div></div>
+      <div><div class="dim">正文长度</div><div class="mono">${num(s.bodyChars)} 字符</div></div>
+      <div><div class="dim">资源</div><div class="mono">${esc(groups)}</div></div>
+    </div>
+    <h4 style="margin:16px 0 8px">判定项</h4>${issues}
+    <h4 style="margin:16px 0 8px">文件</h4>${files}
+    <h4 style="margin:16px 0 8px">SKILL.md 正文</h4>
+    <pre>${esc(s.body || '（空）')}</pre>`;
+  $('drawer').classList.add('open');
+}
+
+$('closeDrawer').addEventListener('click', () => $('drawer').classList.remove('open'));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('drawer').classList.remove('open'); });
+$('q').addEventListener('input', renderTable);
+['fStatus', 'fFlag', 'fCategory', 'fOrigin'].forEach(id => $(id).addEventListener('change', renderTable));
+$('reset').addEventListener('click', () => {
+  $('q').value = ''; $('fStatus').value = ''; $('fFlag').value = ''; $('fCategory').value = ''; $('fOrigin').value = '';
+  renderTable();
+});
+document.querySelectorAll('th[data-sort]').forEach(th => th.addEventListener('click', () => {
+  const k = th.dataset.sort;
+  sortDir = (sortKey === k) ? -sortDir : 1;
+  sortKey = k;
+  renderTable();
+}));
+
+$('refresh').addEventListener('click', async () => {
+  if (location.protocol === 'file:') { toast('file:// 下不能重新扫描，请用「启动体检台.ps1」以 http:// 打开'); return; }
+  const button = $('refresh');
+  button.disabled = true;
+  button.textContent = '扫描中…';
+  try {
+    const response = await fetch('/api/audit', { cache: 'no-store' });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || ('HTTP ' + response.status));
+    applyData(payload);
+    toast(`重新体检完成：通过 ${payload.counts.pass} / 需注意 ${payload.counts.warn} / 不可用 ${payload.counts.fail}`);
+  } catch (error) {
+    toast('重新体检失败：' + error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = '重新体检';
+  }
+});
+
+$('export').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(DATA, null, 2)], { type: 'application/json' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'skills-audit.json';
+  link.click();
+  URL.revokeObjectURL(link.href);
+});
+
+document.querySelectorAll('.tabs button').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b === btn));
+  $('tab-skills').classList.toggle('hidden', btn.dataset.tab !== 'skills');
+  $('tab-model').classList.toggle('hidden', btn.dataset.tab !== 'model');
+  if (btn.dataset.tab === 'model') checkOllama();
+}));
+
+const OLLAMA = 'http://127.0.0.1:11434';
+
+async function checkOllama() {
+  $('ollamaState').textContent = '检测中…';
+  $('corsHint').textContent = '';
+  try {
+    const response = await fetch(OLLAMA + '/api/tags', { cache: 'no-store' });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const payload = await response.json();
+    const names = (payload.models || []).map(m => m.name || m.model);
+    const ready = names.filter(n => n.startsWith('qwen3-dafeiyu'));
+    $('ollamaState').innerHTML = `Ollama 在线，共 ${names.length} 个模型：<span class="mono">${esc(names.join(', ') || '（空）')}</span>`
+      + (ready.length ? `<br><span class="chip s-pass">${esc(ready.join(' / '))} 已就绪</span>` : '<br><span class="chip s-fail">没找到 qwen3-dafeiyu</span>');
+  } catch (error) {
+    $('ollamaState').innerHTML = `<span class="chip s-fail">连不上 Ollama</span> ${esc(error.message)}`;
+    $('corsHint').textContent = location.protocol === 'file:'
+      ? '你是用 file:// 打开的，浏览器会拦下对 127.0.0.1 的跨域请求。用「启动体检台.ps1」以 http://127.0.0.1 打开即可。'
+      : '确认 Ollama 正在运行（托盘图标）；仍失败就重启 Ollama。';
+  }
+}
+$('recheck').addEventListener('click', checkOllama);
+
+async function sendChat() {
+  const text = $('chatInput').value.trim();
+  if (!text) return;
+  const log = $('chatLog');
+  log.innerHTML += `<div class="u">你：${esc(text)}</div>`;
+  $('chatInput').value = '';
+  log.innerHTML += '<div class="a" id="pending">大肥鱼：思考中…</div>';
+  log.scrollTop = log.scrollHeight;
+  try {
+    const response = await fetch(OLLAMA + '/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: $('chatModel').value,
+        stream: false,
+        messages: [{ role: 'user', content: text }],
+        options: { num_ctx: 16384 }
+      })
+    });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const payload = await response.json();
+    $('pending').textContent = '大肥鱼：' + (payload.message?.content || '（空回复）');
+  } catch (error) {
+    $('pending').textContent = '大肥鱼：调用失败 — ' + error.message;
+  }
+  log.scrollTop = log.scrollHeight;
+}
+$('send').addEventListener('click', sendChat);
+$('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendChat(); } });
+$('clearChat').addEventListener('click', () => { $('chatLog').textContent = '说点啥，比如「介绍下你自己」。'; });
+
+applyData(DATA);
+</script>
+</body>
+</html>
